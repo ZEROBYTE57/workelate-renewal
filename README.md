@@ -23,8 +23,8 @@ python -m unittest                                                    # 17 tests
 
 | People | Checker | Total time | Simple version that rereads every table |
 | ---: | ---: | ---: | ---: |
-| 1,000 | 20/20 | 0.05 s | 0.08 s |
-| 10,000 | 20/20 | 0.23 s | 3.65 s |
+| 1,000 | 20/20 | 0.04 s | 0.07 s |
+| 10,000 | 20/20 | 0.15 s | 3.22 s |
 
 Memory use, update times and the test machine are in the [submission note](SUBMISSION.md).
 

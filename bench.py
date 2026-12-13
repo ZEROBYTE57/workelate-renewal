@@ -36,9 +36,12 @@ def main():
         for label, extra, table in (("Baseline", ["--baseline"], ScanStore), ("Entry", [], Store)):
             with tempfile.TemporaryDirectory() as temp:
                 out = Path(temp) / name if extra else HERE / name
-                run = subprocess.run([sys.executable, HERE / "solve.py", folder, "--out", out, "--stats", *extra],
-                                     capture_output=True, text=True, check=True)
-                stats = json.loads(run.stderr)
+                runs = []
+                while len(runs) < 5 and (not runs or runs[0]["total_s"] < 10):  # slow runs are timed once
+                    run = subprocess.run([sys.executable, HERE / "solve.py", folder, "--out", out, "--stats", *extra],
+                                         capture_output=True, text=True, check=True)
+                    runs.append(json.loads(run.stderr))
+                stats = {key: statistics.median(r[key] for r in runs) for key in ("total_s", "peak_mib")}
                 check = subprocess.run([sys.executable, HERE / "check.py", TRACK, size, out], capture_output=True, text=True)
             points = check.stdout.split(" | ")[-1].split("/20")[0]
             print("| %s | %s | %.2f | %.1f | %.3f ms | %s/20 |" % (

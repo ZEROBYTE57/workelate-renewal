@@ -63,14 +63,14 @@ Finance cleared this version (`x31a1fa36f089`). The VP put it on hold (`x8906247
 
 13th Gen Intel Core i7-13650HX, 16 GB, Windows 11, Python 3.14. Both approaches use the same rules. The baseline reads a whole table for every lookup. The entry groups records by organisation and room.
 
-Total time is one full run, including loading and writing. Peak memory is the process's peak working set, read from the operating system. Time after one update covers storing one changed quote and answering the same question again, median of five.
+Total time is one full run, including loading and writing, median of five. Peak memory is the process's peak working set, read from the operating system. Time after one update covers storing one changed quote and answering the same question again, median of five.
 
 | People | Approach | Total seconds | Peak memory in MiB | Time after one update | Checker points |
 | ---: | --- | ---: | ---: | ---: | ---: |
-| 1,000 | Baseline | 0.08 | 23.7 | 0.155 ms | 20.00/20 |
-| 1,000 | Entry | 0.05 | 24.2 | 0.035 ms | 20.00/20 |
-| 10,000 | Baseline | 3.65 | 48.1 | 1.592 ms | 20.00/20 |
-| 10,000 | Entry | 0.23 | 52.0 | 0.032 ms | 20.00/20 |
+| 1,000 | Baseline | 0.07 | 23.0 | 0.127 ms | 20.00/20 |
+| 1,000 | Entry | 0.04 | 23.4 | 0.036 ms | 20.00/20 |
+| 10,000 | Baseline | 3.22 | 40.9 | 0.937 ms | 20.00/20 |
+| 10,000 | Entry | 0.15 | 44.1 | 0.034 ms | 20.00/20 |
 
 **Read again after a change.** Only the changed record's group. Answers are worked out fresh from the index, so there is no stored answer to go stale.
 

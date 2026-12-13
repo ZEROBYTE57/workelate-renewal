@@ -9,6 +9,7 @@ Replaying a row that is already stored changes nothing. The same id with new
 content replaces the old row. Nothing is ever sent, signed or booked.
 """
 import argparse
+import gc
 import json
 import re
 import sys
@@ -16,6 +17,7 @@ import time
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
+from itertools import islice
 from pathlib import Path
 
 from measure import peak_mib
@@ -422,14 +424,33 @@ class ReminderBoard:
         return self.visible.get(key) != before
 
 
+def parse(lines, path, first):
+    """Many lines at once, which is much faster than one by one."""
+    filled = [line for line in lines if line.strip()]
+    try:
+        rows = json.loads("[%s]" % ",".join(filled))
+        if len(rows) == len(filled):
+            return rows
+    except ValueError:
+        pass
+    for number, line in enumerate(lines, first):  # something is wrong: find the line
+        try:
+            if line.strip():
+                json.loads(line)
+        except ValueError:
+            sys.exit("%s: line %d is not valid JSON." % (path, number))
+    sys.exit("%s is not valid JSON Lines." % path)
+
+
 def read_file(path):
     with open(path, encoding="utf-8-sig") as lines:
-        for number, line in enumerate(lines, 1):
-            if line.strip():
-                try:
-                    yield json.loads(line)
-                except ValueError:
-                    sys.exit("%s: line %d is not valid JSON." % (path, number))
+        first = 1
+        while True:
+            batch = list(islice(lines, 500))
+            if not batch:
+                return
+            yield from parse(batch, path, first)
+            first += len(batch)
 
 
 def read(folder, name):
@@ -455,6 +476,7 @@ def apply_updates(store, path):
 
 def main():
     began = time.perf_counter()
+    gc.disable()  # one short run that keeps every record, so there is nothing to collect
     cli = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     cli.add_argument("folder", type=Path, help="directory containing questions.jsonl")
     cli.add_argument("--out", type=Path, help="output file (default: standard output)")
