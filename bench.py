@@ -1,0 +1,49 @@
+"""Measure the entry against the baseline at both sizes and run the checker.  python bench.py"""
+import json
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+from solve import Case, ScanStore, Store, load, read
+
+TRACK, HERE = "renewal", Path(__file__).resolve().parent
+NAMES = {"1000": "pilot.jsonl", "10000": "rollout.jsonl"}
+
+
+def after_update(folder, table):
+    """Seconds to store one changed record and answer the same question again."""
+    records = load(folder, table)
+    q = next(q for q in read(folder, "questions") if (Case(records, q).answer()["price"]))
+    row = records.rows["documents"][Case(records, q).answer()["price"]["quote"]]
+    times = []
+    for turn in range(5):
+        changed = dict(row, title="Changed %d" % turn)
+        start = time.perf_counter()
+        records.put("documents", changed)
+        Case(records, q).answer()
+        times.append(time.perf_counter() - start)
+    return statistics.median(times)
+
+
+def main():
+    print("| People | Approach | Total seconds | Peak memory in MiB | Time after one update | Checker points |")
+    print("| ---: | --- | ---: | ---: | ---: | ---: |")
+    for size, name in NAMES.items():
+        folder = HERE / "data" / size / TRACK
+        for label, extra, table in (("Baseline", ["--baseline"], ScanStore), ("Entry", [], Store)):
+            with tempfile.TemporaryDirectory() as temp:
+                out = Path(temp) / name if extra else HERE / name
+                run = subprocess.run([sys.executable, HERE / "solve.py", folder, "--out", out, "--stats", *extra],
+                                     capture_output=True, text=True, check=True)
+                stats = json.loads(run.stderr)
+                check = subprocess.run([sys.executable, HERE / "check.py", TRACK, size, out], capture_output=True, text=True)
+            points = check.stdout.split(" | ")[-1].split("/20")[0]
+            print("| %s | %s | %.2f | %.1f | %.3f ms | %s/20 |" % (
+                "{:,}".format(int(size)), label, stats["total_s"], stats["peak_mib"], after_update(folder, table) * 1000, points), flush=True)
+
+
+if __name__ == "__main__":
+    main()

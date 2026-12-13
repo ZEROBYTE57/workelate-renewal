@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Are the 12 buses booked?</title>
+<meta name="description" content="Step through one afternoon and see what the records prove at each minute.">
+<style>
+:root{--bg:#f3f5f4;--panel:#fff;--ink:#17211f;--soft:#55625f;--line:#d3dad8;--no:#a8321f;--yes:#12694a;--mark:#ffe9a8}
+@media(prefers-color-scheme:dark){:root{--bg:#121817;--panel:#1b2422;--ink:#e8eeec;--soft:#a3b1ad;--line:#34413e;--no:#ff9a86;--yes:#6fd6aa;--mark:#574712}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:32px 20px 56px}
+h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.05rem;margin:0 0 10px}
+p{margin:0 0 12px}.soft{color:var(--soft)}a{color:inherit}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}
+button{font-family:inherit;font-size:1rem;font-weight:600;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
+.verdict{font-size:clamp(1.9rem,6vw,3rem);line-height:1.15;font-weight:700;margin:0 0 8px;color:var(--no)}
+.held .verdict{color:var(--yes)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px;margin-top:16px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:top;padding:8px 6px;border-top:1px solid var(--line)}
+th{font-weight:400;color:var(--soft);width:38%}tr:first-child>*{border-top:0}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+code,pre{font:0.82rem/1.5 Consolas,ui-monospace,monospace}code{color:var(--soft);display:block;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+mark{background:var(--mark);color:inherit;padding:0 4px;border-radius:3px}
+li{margin:0 0 8px;overflow-wrap:anywhere}ul{margin:0;padding-left:20px}
+footer{margin-top:24px}
+</style>
+</head>
+<body>
+<main>
+<h1>Are the 12 buses booked?</h1>
+<p class="soft">Leena must keep 12 buses for the Pune night shift before 5 pm. Pick a time to see what the records prove at that minute. Changes since the last time are highlighted.</p>
+<nav id="times" aria-label="Time of day"></nav>
+<div id="view" aria-live="polite"></div>
+<footer class="soft">All people, companies and records are fictional, and nothing is sent. This page shows saved output from <code style="display:inline">solve.py</code>. <a href="https://github.com/ZEROBYTE57/workelate-renewal">Code and data on GitHub</a></footer>
+</main>
+<script>
+const stops = /*DATA*/[];
+const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
+const panel = (title, ...kids) => { const s = el("section"); s.append(el("h2", title), ...kids); return s; };
+const list = items => { const u = el("ul"); items.forEach(t => u.append(el("li", t))); return u; };
+function show(i) {
+  const s = stops[i], old = stops[i - 1], view = document.getElementById("view");
+  [...document.querySelectorAll("nav button")].forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+  const text = (now, was) => old && now !== was ? el("mark", now) : document.createTextNode(now);
+  const top = el("section", null, s.held ? "held" : "");
+  const next = el("p"); next.append(el("strong", "Next: "), text(s.next, old && old.next));
+  top.append(el("p", "“" + s.question + "”", "soft"), el("p", (s.held ? "Yes, " : "No, ") + "the " + s.buses + " buses are " + (s.held ? "held." : "not reserved."), "verdict"), el("p", s.detail), next);
+  const facts = el("table");
+  for (const k in s.facts) {
+    const r = el("tr"), d = el("td"); d.append(text(s.facts[k], old && old.facts[k]));
+    if (s.evidence[k]) d.append(el("code", s.evidence[k]));
+    const h = el("th", k); h.scope = "row"; r.append(h, d); facts.append(r);
+  }
+  const costs = el("table");
+  s.costs.forEach(([k, v], j) => { const r = el("tr"), d = el("td", null, "num"), h = el("th", k); h.scope = "row"; d.append(text(v, old && old.costs[j][1])); r.append(h, d); costs.append(r); });
+  const right = el("div"); right.append(panel("Yearly cost", costs));
+  if (s.draft) right.append(panel("Draft for a person to review, not sent", el("pre", s.draft)));
+  const two = el("div", null, "two"); two.append(panel("What the records prove", facts), right);
+  view.replaceChildren(top, two, panel("Why these don’t count as a booking", list(s.holds)), panel("Why these offers were rejected", list(s.offers)));
+}
+stops.forEach((s, i) => { const b = el("button", s.time); b.type = "button"; b.onclick = () => show(i); document.getElementById("times").append(b); });
+show(0);
+</script>
+</body>
+</html>
