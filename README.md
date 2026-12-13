@@ -16,7 +16,7 @@ python solve.py data/1000/renewal --explain x29e267e6f08b             # one answ
 python solve.py data/1000/renewal --out pilot.jsonl                   # every question in a folder
 python solve.py FOLDER --updates changes.jsonl --out changed.jsonl    # a changed case
 python check.py renewal 1000 pilot.jsonl                              # the official checker
-python -m unittest                                                    # 13 tests
+python -m unittest                                                    # 17 tests
 ```
 
 ## Results

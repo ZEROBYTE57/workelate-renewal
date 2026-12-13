@@ -77,5 +77,5 @@ Total time is one full run, including loading and writing. Peak memory is the pr
 **What still needs human judgement**
 
 - Sending the request, resolving a pause and agreeing to a price. The program only proposes.
-- Contract wording. The parser expects the printed layouts in this dataset. If it can't read the signed agreement, it returns null and asks for a manual check.
+- Contract wording. The parser expects the printed layouts in this dataset. If it can't read the signed agreement or a price line, it returns null and asks for a manual check. It never skips a line, because that would understate the price.
 - An agreement with no valid offer. The guide doesn't define this case, so the price is null and approval stays uncleared.

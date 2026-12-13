@@ -35,7 +35,7 @@ KEYS = {
     "reminders": lambda r: (r["org"], r["room"], r["task"]),
 }
 GROUPS = ("agreement", "price", "approval", "followup", "next")
-MONEY_LINE = re.compile(r"^(.+?) \| INR (-?[\d,]+) \| (month|year|once)$", re.M)
+MONEY_LINE = re.compile(r"(.+?) *\| *INR *(-?\d[\d,]*) *\| *(month|year|once)")
 PER_YEAR = {"month": 12, "year": 1, "once": 1}
 SCHEDULE = re.compile(r"^Schedule (\S+)\. ", re.M)
 SUPPLIER = re.compile(r"^Only offers from (\S+) count\.", re.M)
@@ -69,13 +69,23 @@ def latest(rows):
 
 @lru_cache(maxsize=None)
 def charges(text):
-    """{'fleet': (yearly or one-time INR, term)} from the printed lines."""
-    return {label.strip().lower(): (int(amount.replace(",", "")) * PER_YEAR[term], term)
-            for label, amount, term in MONEY_LINE.findall(text)}
+    """{'fleet': yearly or one-time INR} from the printed lines.
+
+    None if any price line can't be read. Skipping it would understate the price.
+    """
+    found = {}
+    for line in text.splitlines():
+        if "INR" in line or "|" in line:
+            parts = MONEY_LINE.fullmatch(line.strip())
+            label = parts and parts.group(1).lower()
+            if not parts or label in found:
+                return None
+            found[label] = int(parts.group(2).replace(",", "")) * PER_YEAR[parts.group(3)]
+    return found
 
 
 def charge(text, label):
-    return charges(text).get(label, (0, None))[0]
+    return (charges(text) or {}).get(label, 0)
 
 
 @lru_cache(maxsize=None)
@@ -162,6 +172,9 @@ class Case:
     def email(self, staff):
         return next((s["email"] for s in self.store.get("staff", self.org, staff)), None)
 
+    def is_lead(self, staff):
+        return any(s["role"] == "lead" for s in self.store.get("staff", self.org, staff))
+
     def name(self, staff):
         return next(("%s (%s)" % (s["name"], s["role"]) for s in self.store.get("staff", self.org, staff)), staff)
 
@@ -178,6 +191,8 @@ class Case:
             return out
         self.documents, self.mail = documents, self.rows("mail")
         out["agreement"] = self.agreement()
+        if not out["agreement"]:
+            return out
         out["price"] = self.price(out["agreement"]["current"])
         out["approval"] = self.approval(out["agreement"]["current"], out["price"])
         out["followup"] = self.followup()
@@ -195,6 +210,9 @@ class Case:
         original = charge(self.source["text"], "fleet")
         current = original + sum(charge(d["text"], "standby vehicles") - charge(d["text"], "service credit")
                                  for d in self.riders)
+        texts = [self.source["text"]] + [d["text"] for d in self.riders]
+        if any(charges(text) is None for text in texts) or original <= 0 or current <= 0:
+            return None  # no safe starting price, so a person has to read it
         return {"source": self.source["id"], "riders": [d["id"] for d in self.riders],
                 "lot": self.terms["lot"], "desk": self.terms["desk"], "cutoff": stamp(self.terms["cutoff"]),
                 "original": original, "current": current}
@@ -215,19 +233,24 @@ class Case:
         return None
 
     def withdrawn(self, d):
-        return d.get("access_ends") is not None and moment(d["access_ends"]) <= self.at
+        return d["status"] == "withdrawn" or (
+            d.get("access_ends") is not None and moment(d["access_ends"]) <= self.at)
 
     def letters(self, quote):
         return [m for m in self.mail if quote in m["files"] and m["delivery"] == "received"
                 and same_address(m["sender"], self.terms["supplier"])]
 
     def price(self, current):
+        self.unreadable = None
         offers = [d for d in self.documents if d["kind"] == "quotation"
                   and not self.withdrawn(d) and not self.quote_problem(d)]
         if not offers:
             return None
         self.offer = max(offers, key=lambda d: (d["revision"], moment(d["at"]), d["id"]))
         text = self.offer["text"]
+        if not charge(text, "fleet"):
+            self.unreadable = self.offer["id"]
+            return None
         annual = charge(text, "fleet") + charge(text, "dispatch")
         increase = annual - current
         return {"quote": self.offer["id"], "letter": latest(self.letters(self.offer["id"]))["id"],
@@ -273,7 +296,9 @@ class Case:
             return "it went to %s, not the booking desk" % m["to"]
         if not m["body"].startswith("HOLD %s / " % self.terms["lot"]):
             return "its wording is not HOLD %s" % self.terms["lot"]
-        if not any(same_address(m["sender"], self.email(s) or "") for s in (self.owner(sent), self.q["viewer"])):
+        # Having access is not enough: only the owner at that time or the procurement lead may ask.
+        allowed = [self.owner(sent)] + ([self.q["viewer"]] if self.is_lead(self.q["viewer"]) else [])
+        if not any(same_address(m["sender"], self.email(s) or "") for s in allowed):
             return "its sender was not responsible for the request then"
         if not moment(self.task["at"]) <= sent < self.terms["cutoff"]:
             return "it was sent outside the booking window"
@@ -322,7 +347,7 @@ class Case:
         if not self.allowed:
             return "\n".join(out + ["  You don't have access to this renewal."])
         if not a["agreement"]:
-            return "\n".join(out + ["  The task has no signed agreement we can rely on. Please check it by hand."])
+            return "\n".join(out + ["  We can't find a signed agreement that we can read and rely on. Please check it by hand."])
         g, p, v, f, n = (a[k] for k in GROUPS)
         owner, cutoff = self.name(f["owner"]), clock(self.terms["cutoff"])
         receipt = next((m for m in self.mail if m["id"] == f["receipt"]), None)
@@ -342,6 +367,8 @@ class Case:
             rate = "%s%d.%02d%%" % ("-" if p["bps"] < 0 else "", *divmod(abs(p["bps"]), 100))
             out.append("  Latest valid offer %s (email %s): %s a year, a change of %s or %s. Year one is %s with one-time mobilisation."
                        % (p["quote"], p["letter"], rupees(p["annual"]), rupees(p["increase"]), rate, rupees(p["year_one"])))
+        elif self.unreadable:
+            out.append("  The latest offer %s has a price we can't read. Please check it by hand." % self.unreadable)
         else:
             out.append("  There is no valid offer to compare.")
         if v:
@@ -365,7 +392,7 @@ class Case:
         return "\n".join(out)
 
     def false_holds(self, receipt):
-        own = self.email(self.q["viewer"]).split("@")[1]
+        own = (self.email(self.q["viewer"]) or self.email(self.owner(self.at)) or "@").split("@")[1]
         for m in sorted(self.mail, key=lambda m: moment(m["at"])):
             why = self.hold_problem(m)
             if m["id"] != receipt and why and m["sender"].endswith("@" + own) and not m["to"].endswith("@" + own):
@@ -395,11 +422,18 @@ class ReminderBoard:
         return self.visible.get(key) != before
 
 
-def read(folder, name):
-    with (Path(folder) / (name + ".jsonl")).open(encoding="utf-8") as lines:
-        for line in lines:
+def read_file(path):
+    with open(path, encoding="utf-8-sig") as lines:
+        for number, line in enumerate(lines, 1):
             if line.strip():
-                yield json.loads(line)
+                try:
+                    yield json.loads(line)
+                except ValueError:
+                    sys.exit("%s: line %d is not valid JSON." % (path, number))
+
+
+def read(folder, name):
+    return read_file(Path(folder) / (name + ".jsonl"))
 
 
 def load(folder, store=Store):
@@ -412,7 +446,9 @@ def load(folder, store=Store):
 
 def apply_updates(store, path):
     counts = {True: 0, False: 0}
-    for event in read(Path(path).parent, Path(path).name[:-len(".jsonl")]):
+    for event in read_file(path):
+        if event.get("table") not in KEYS or "row" not in event:
+            sys.exit('%s: each line needs a known "table" and a "row".' % path)
         counts[store.put(event["table"], event["row"])] += 1
     return counts
 
@@ -453,4 +489,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except FileNotFoundError as missing:
+        sys.exit("File not found: %s" % missing.filename)

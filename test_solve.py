@@ -101,6 +101,41 @@ class Pune(unittest.TestCase):
         q = {"id": "q", "org": "TW", "viewer": LEENA, "task": TASK, "at": t("16:12"), "text": ""}
         self.assertNotIn(R2, Case(self.store, q).explain())
 
+    def test_access_alone_does_not_let_an_analyst_book(self):
+        analyst = next(s["id"] for s in self.store.rows["staff"].values() if s["email"].startswith("kavya.rao.49b9ada8"))
+        self.put("access", "grant-analyst", "16:10", viewer=analyst, state="grant")
+        a = self.ask(viewer=analyst)  # this analyst sent a perfect request at 15:48
+        self.assertEqual((None, "request_hold"), (a["followup"]["receipt"], a["next"]["action"]))
+        self.mail("from-lead", "16:11", sender=self.store.rows["staff"][LEENA]["email"])
+        self.assertEqual("from-lead", self.ask()["followup"]["receipt"])
+
+    def rewrite(self, id, old, new):
+        row = self.store.rows["documents"][id]
+        self.assertIn(old, row["text"])
+        self.store.put("documents", dict(row, text=row["text"].replace(old, new)))
+
+    def test_unreadable_offer_is_never_understated(self):
+        line = "Fleet | INR 4,75,200 | month"
+        self.rewrite(R2, line, line + " ")
+        self.assertEqual(5808000, self.ask()["price"]["annual"])
+        for text in ("Fleet | INR 4,75,200.50 | month", "Fleet | INR 14,25,600 | quarter", "Fleet: INR 4,75,200 a month"):
+            self.setUp()
+            self.rewrite(R2, line, text)
+            a = self.ask()
+            self.assertEqual((None, False, "request_hold"), (a["price"], a["approval"]["cleared"], a["next"]["action"]), text)
+
+    def test_unreadable_agreement_goes_to_a_person(self):
+        source = self.ask()["agreement"]["source"]
+        for text in ("Fleet | INR 0 | month", "Fleet | INR four lakh | month"):
+            self.setUp()
+            self.rewrite(source, "Fleet | INR 4,00,000 | month", text)
+            self.assertEqual([None] * 5, list(self.ask().values())[1:], text)
+
+    def test_status_withdrawn_hides_the_offer(self):
+        self.store.put("documents", dict(self.store.rows["documents"][R2], status="withdrawn"))
+        q = {"id": "q", "org": "TW", "viewer": LEENA, "task": TASK, "at": t("16:12"), "text": ""}
+        self.assertNotIn(R2, Case(self.store, q).explain())
+
     def test_supplier_draft_is_private(self):
         q = {"id": "q", "org": "TW", "viewer": LEENA, "task": TASK, "at": t("16:12"), "text": ""}
         case = Case(self.store, q)
