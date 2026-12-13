@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Will Mira catch her bus?</title>
+<meta name="description" content="Step through one morning and see what the records prove at each minute.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<nav class="tabs" aria-label="Problem"><a href="index.html">Are the 12 buses booked?</a><a href="mira.html" aria-current="page">Will Mira catch her bus?</a></nav>
+<h1>Will Mira catch her bus?</h1>
+<p class="soft">Mira is at Gate 4, and her bus leaves at 9:10 am. Pick a time to see what the records prove at that minute. Changes since the last time are highlighted.</p>
+<nav id="times" aria-label="Time of day"></nav>
+<div id="view" aria-live="polite"></div>
+<footer class="soft">All people, companies and records are fictional, and nothing is sent. This page shows saved output from <code style="display:inline">solve.py</code>. <a href="https://github.com/ZEROBYTE57/workelate-renewal">Code and data on GitHub</a></footer>
+</main>
+<script>
+const stops = /*DATA*/[];
+const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
+const panel = (title, ...kids) => { const s = el("section"); s.append(el("h2", title), ...kids); return s; };
+const list = items => { const u = el("ul"); items.forEach(t => u.append(el("li", t))); return u; };
+function table(facts, evidence, was) {
+  const t = el("table");
+  for (const k in facts) {
+    const r = el("tr"), d = el("td"), h = el("th", k);
+    d.append(was && facts[k] !== was[k] ? el("mark", facts[k]) : document.createTextNode(facts[k]));
+    if (evidence[k]) d.append(el("code", evidence[k]));
+    h.scope = "row"; r.append(h, d); t.append(r);
+  }
+  return t;
+}
+function show(i) {
+  const s = stops[i], old = stops[i - 1];
+  [...document.querySelectorAll("#times button")].forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+  const top = el("section", null, s.gate ? "held" : "checking");
+  top.append(el("p", "“" + s.question + "”", "soft"), el("p", s.verdict, "verdict"), el("p", s.detail));
+  const two = el("div", null, "two");
+  two.append(panel("What the records prove", table(s.facts, s.evidence, old && old.facts)));
+  if (s.other) two.append(panel(s.other.name + " asks the same question", el("p", s.other.verdict, "big"), el("p", s.other.detail), table(s.other.facts, s.other.evidence)));
+  else two.append(panel("What must agree", el("p", "The approved sheet and the boarding staff must name the same gate. An email never decides it.")));
+  document.getElementById("view").replaceChildren(top, two, panel("Messages that look relevant but don’t count", list(s.tempting)));
+}
+stops.forEach((s, i) => { const b = el("button", s.time); b.type = "button"; b.onclick = () => show(i); document.getElementById("times").append(b); });
+show(0);
+</script>
+</body>
+</html>

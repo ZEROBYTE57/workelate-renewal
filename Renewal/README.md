@@ -2,13 +2,11 @@
 
 A command-line assistant that reads a company's emails, agreements, approvals and handoffs, then tells Leena whether her 12 night-shift buses are really reserved, what the price increase really is, and what to do next. Every claim cites the record that proves it.
 
-Solo entry by Devisetty Lakshmi Srinivas for the WorkElate challenge.
-
-**[Open the demo](https://zerobyte57.github.io/workelate-renewal/)** · [Submission note](SUBMISSION.md) · [The challenge](CHALLENGE.md)
+**[Open the demo](https://zerobyte57.github.io/workelate-renewal/)** · [Submission note](SUBMISSION.md) · [The challenge](CHALLENGE.md) · [Both problems](../README.md)
 
 ## Run it
 
-Python 3.9 or later, with nothing to install.
+Python 3.9 or later, with nothing to install. Run these inside the `Renewal` folder.
 
 ```sh
 python demo.py                                                        # the afternoon, 4:12 to 5:01 pm
@@ -44,7 +42,7 @@ Nothing is ever sent, signed or booked. The program only proposes the next step.
 | --- | --- |
 | `solve.py` | The solution |
 | `demo.py` | The afternoon, a duplicate and a live change in the terminal |
-| `build_demo.py` | Rebuilds the demo page in `docs/` from solver output |
+| `build_demo.py`, `demo_template.html` | Rebuild the demo page in `docs/` from solver output |
 | `bench.py`, `measure.py` | Time and memory measurements |
 | `test_solve.py` | Tests |
 | `pilot.jsonl`, `rollout.jsonl` | Answers for 1,000 and 10,000 people |

@@ -2,13 +2,11 @@
 
 A command-line assistant that tells each employee which gate their shuttle leaves from. It works out who is asking, finds their real pass, and only names a gate when the approved sheet and the boarding staff agree. Every answer lists the records behind it.
 
-Solo work by Devisetty Lakshmi Srinivas on a WorkElate challenge. My entry for the event is the other challenge, [Are the 12 buses booked?](https://github.com/ZEROBYTE57/workelate-renewal)
-
-[Solution note](SUBMISSION.md) · [The four practice parts](practice/SOLUTION.md) · [The challenge](CHALLENGE.md)
+**[Open the demo](https://zerobyte57.github.io/workelate-renewal/mira.html)** · [Solution note](SUBMISSION.md) · [The four practice parts](practice/SOLUTION.md) · [The challenge](CHALLENGE.md) · [Both problems](../README.md)
 
 ## Run it
 
-Python 3.9 or later, with nothing to install.
+Python 3.9 or later, with nothing to install. Run these inside the `Mira` folder.
 
 ```sh
 python demo.py                                                        # Mira's morning, Robin and a live change
@@ -44,6 +42,7 @@ No answer is stored, so a live change can't leave an old one behind. An exact re
 | --- | --- |
 | `solve.py` | The solution |
 | `demo.py` | The morning, a duplicate and a live change in the terminal |
+| `build_demo.py`, `demo_template.html` | Rebuild the demo page in `docs/` from solver output |
 | `bench.py`, `measure.py` | Time and memory measurements |
 | `test_solve.py` | Tests |
 | `pilot.jsonl`, `rollout.jsonl` | Answers for 1,000 and 10,000 people |

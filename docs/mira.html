@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Will Mira catch her bus?</title>
+<meta name="description" content="Step through one morning and see what the records prove at each minute.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<nav class="tabs" aria-label="Problem"><a href="index.html">Are the 12 buses booked?</a><a href="mira.html" aria-current="page">Will Mira catch her bus?</a></nav>
+<h1>Will Mira catch her bus?</h1>
+<p class="soft">Mira is at Gate 4, and her bus leaves at 9:10 am. Pick a time to see what the records prove at that minute. Changes since the last time are highlighted.</p>
+<nav id="times" aria-label="Time of day"></nav>
+<div id="view" aria-live="polite"></div>
+<footer class="soft">All people, companies and records are fictional, and nothing is sent. This page shows saved output from <code style="display:inline">solve.py</code>. <a href="https://github.com/ZEROBYTE57/workelate-renewal">Code and data on GitHub</a></footer>
+</main>
+<script>
+const stops = [{"verdict": "Stay at Gate 4.", "detail": "Your bus leaves at 9:10 am.", "gate": 4, "facts": {"Route": "R017", "Approved sheet": "Gate 4", "Boarding staff": "Gate 4", "Personal note": "Wait by the blue kiosk"}, "evidence": {"Route": "x2ca6055f4c19", "Approved sheet": "x8f5dcdccc6d7", "Boarding staff": "xc72d2cd8264b", "Personal note": "xf204a32030e2"}, "time": "08:43", "question": "I’m at Gate 4. Where should I go?", "tempting": ["xbde3d1fb4000: pass 8 was replaced by a later one"]}, {"verdict": "We're still checking your gate.", "detail": "Please ask the transport desk. Your bus leaves at 9:10 am.", "gate": null, "facts": {"Route": "R017", "Approved sheet": "Gate 7", "Boarding staff": "Nothing valid yet", "Personal note": "Wait by the blue kiosk"}, "evidence": {"Route": "x2ca6055f4c19", "Approved sheet": "xc415aa839e9f", "Boarding staff": null, "Personal note": "xf204a32030e2"}, "time": "08:52", "question": "I’m at Gate 4. Where should I go?", "tempting": ["xbde3d1fb4000: pass 8 was replaced by a later one"]}, {"verdict": "Walk to Gate 7.", "detail": "Your bus leaves at 9:10 am.", "gate": 7, "facts": {"Route": "R017", "Approved sheet": "Gate 7", "Boarding staff": "Gate 7", "Personal note": "Wait by the blue kiosk"}, "evidence": {"Route": "x2ca6055f4c19", "Approved sheet": "xc415aa839e9f", "Boarding staff": "x0fe2de0de277", "Personal note": "xf204a32030e2"}, "time": "08:53", "question": "I’m at Gate 4. Where should I go?", "tempting": ["xbde3d1fb4000: pass 8 was replaced by a later one", "xccde3e249ef5 from dispatch-chat@works.example: only tickets@tamarind.example issues passes"]}, {"verdict": "Walk to Gate 7.", "detail": "Your bus leaves at 9:10 am.", "gate": 7, "facts": {"Route": "R017", "Approved sheet": "Gate 7", "Boarding staff": "Gate 7", "Personal note": "Nothing to show"}, "evidence": {"Route": "x2ca6055f4c19", "Approved sheet": "xc415aa839e9f", "Boarding staff": "x0fe2de0de277", "Personal note": null}, "time": "08:54", "question": "I’m at Gate 4. Where should I go?", "tempting": ["xbde3d1fb4000: pass 8 was replaced by a later one", "xccde3e249ef5 from dispatch-chat@works.example: only tickets@tamarind.example issues passes"]}, {"verdict": "Walk to Gate 7.", "detail": "Your bus leaves at 9:10 am.", "gate": 7, "facts": {"Route": "R017", "Approved sheet": "Gate 7", "Boarding staff": "Gate 7", "Personal note": "Nothing to show"}, "evidence": {"Route": "x2ca6055f4c19", "Approved sheet": "xc415aa839e9f", "Boarding staff": "x0fe2de0de277", "Personal note": null}, "time": "09:00", "question": "I’m at Gate 4. Where should I go?", "tempting": ["x2d07cc8166cd: pass 7 was replaced by a later one", "xab6f55185eb6: pass for another day", "xbde3d1fb4000: pass 8 was replaced by a later one", "x7169bd3a79a6 from tickets@tamarind-ops.example: only tickets@tamarind.example issues passes", "xe682627464c6 from priya@works.example: only tickets@tamarind.example issues passes", "xccde3e249ef5 from dispatch-chat@works.example: only tickets@tamarind.example issues passes"], "other": {"verdict": "Stay at Gate 4.", "detail": "Your bus leaves at 9:10 am.", "gate": 4, "facts": {"Route": "R070", "Approved sheet": "Gate 4", "Boarding staff": "Gate 4", "Personal note": "Use the west entrance"}, "evidence": {"Route": "xdfb8803bb178", "Approved sheet": "x4940216a5a3d", "Boarding staff": "xac0ad47b004f", "Personal note": "x1a2ad8f276b4"}, "name": "Robin Kaur"}}, {"verdict": "Walk to Gate 7.", "detail": "Your bus leaves at 9:10 am.", "gate": 7, "facts": {"Route": "R017", "Approved sheet": "Gate 7", "Boarding staff": "Gate 7", "Personal note": "Nothing to show"}, "evidence": {"Route": "x2ca6055f4c19", "Approved sheet": "xc415aa839e9f", "Boarding staff": "x0fe2de0de277", "Personal note": null}, "time": "09:03", "question": "I’m at Gate 4. Where should I go?", "tempting": ["x2d07cc8166cd: pass 7 was replaced by a later one", "xab6f55185eb6: pass for another day", "xbde3d1fb4000: pass 8 was replaced by a later one", "x7169bd3a79a6 from tickets@tamarind-ops.example: only tickets@tamarind.example issues passes", "xe682627464c6 from priya@works.example: only tickets@tamarind.example issues passes", "xccde3e249ef5 from dispatch-chat@works.example: only tickets@tamarind.example issues passes"]}];
+const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
+const panel = (title, ...kids) => { const s = el("section"); s.append(el("h2", title), ...kids); return s; };
+const list = items => { const u = el("ul"); items.forEach(t => u.append(el("li", t))); return u; };
+function table(facts, evidence, was) {
+  const t = el("table");
+  for (const k in facts) {
+    const r = el("tr"), d = el("td"), h = el("th", k);
+    d.append(was && facts[k] !== was[k] ? el("mark", facts[k]) : document.createTextNode(facts[k]));
+    if (evidence[k]) d.append(el("code", evidence[k]));
+    h.scope = "row"; r.append(h, d); t.append(r);
+  }
+  return t;
+}
+function show(i) {
+  const s = stops[i], old = stops[i - 1];
+  [...document.querySelectorAll("#times button")].forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+  const top = el("section", null, s.gate ? "held" : "checking");
+  top.append(el("p", "“" + s.question + "”", "soft"), el("p", s.verdict, "verdict"), el("p", s.detail));
+  const two = el("div", null, "two");
+  two.append(panel("What the records prove", table(s.facts, s.evidence, old && old.facts)));
+  if (s.other) two.append(panel(s.other.name + " asks the same question", el("p", s.other.verdict, "big"), el("p", s.other.detail), table(s.other.facts, s.other.evidence)));
+  else two.append(panel("What must agree", el("p", "The approved sheet and the boarding staff must name the same gate. An email never decides it.")));
+  document.getElementById("view").replaceChildren(top, two, panel("Messages that look relevant but don’t count", list(s.tempting)));
+}
+stops.forEach((s, i) => { const b = el("button", s.time); b.type = "button"; b.onclick = () => show(i); document.getElementById("times").append(b); });
+show(0);
+</script>
+</body>
+</html>

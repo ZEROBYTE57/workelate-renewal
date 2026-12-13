@@ -1,4 +1,4 @@
-"""Write docs/index.html, a click-through of the Pune afternoon.  python build_demo.py
+"""Write ../docs/index.html, a click-through of the Pune afternoon.  python build_demo.py
 
 Every fact on the page comes from solve.py run on the 1,000-person data.
 """
@@ -64,8 +64,8 @@ def main():
     stops = sorted((q for q in questions if q["task"] == task), key=lambda q: moment(q["at"]))
     stops = [stop(store, q) for q in stops if Case(store, q).answer()["agreement"]]
     data = json.dumps(stops, ensure_ascii=False).replace("<", "\\u003c")
-    page = (HERE / "docs/template.html").read_text(encoding="utf-8").replace("/*DATA*/[]", data)
-    (HERE / "docs/index.html").write_text(page, encoding="utf-8", newline="\n")
+    page = (HERE / "demo_template.html").read_text(encoding="utf-8").replace("/*DATA*/[]", data)
+    (HERE.parent / "docs/index.html").write_text(page, encoding="utf-8", newline="\n")
     print("docs/index.html: %d stops" % len(stops))
 
 
