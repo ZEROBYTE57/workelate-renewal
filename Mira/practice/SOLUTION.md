@@ -2,8 +2,6 @@
 
 Solo entry by Devisetty Lakshmi Srinivas.
 
-**AI use.** I used Claude, an AI coding assistant, to build this entry, including the code, tests and written notes. No AI model is called when the programs run.
-
 All four pass the checker at both sizes. Python 3.9 or later, standard library only, no model or service at run time.
 
 ```sh

@@ -43,6 +43,4 @@ Each folder's README has the commands for one explained answer, a new data folde
 
 No answers are stored, so a live change can't leave an old one behind. An exact repeat changes nothing. Nothing is ever sent, signed or booked.
 
-I used Claude, an AI coding assistant, to build this work, including the code, tests and written notes. No AI model is called when the programs run.
-
 The challenge text, data, PDFs, `starter.py` and the `check.py` files come from the WorkElate participant kit. All people, companies and records are fictional.
