@@ -6,7 +6,7 @@
 
 ## How to reproduce the result
 
-- Python 3.9 or later, standard library only. No setup. Built and measured on Python 3.14.
+- Python 3.9 or later, standard library only. No setup. Measured on Python 3.14, and tested on 3.9 and 3.11 too.
 - One command for any folder that contains `questions.jsonl`:
 
 ```sh
